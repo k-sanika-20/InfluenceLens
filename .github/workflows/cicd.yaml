@@ -1,0 +1,88 @@
+name: CICD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      retrain:
+        description: "Re-run the DVC training pipeline and model tests"
+        type: boolean
+        default: false
+
+jobs:
+  api-tests:
+    name: API tests on the committed model
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+      - run: pip install -r requirements.txt pytest requests
+      - name: Start Flask API
+        run: |
+          PORT=5000 python flask_app/app.py > api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:5000/health && break; sleep 2; done
+      - name: Endpoint tests (predict, timestamps, chart, word cloud)
+        run: pytest -q scripts/test_flask_api.py
+      - if: failure()
+        run: cat api.log
+
+  docker-build:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t influencelens .
+
+  train-and-deploy:
+    name: Retrain (DVC) and deploy
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.retrain }}
+    needs: [api-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+      - name: Install training dependencies
+        run: pip install -r requirements.txt dvc mlflow optuna imbalanced-learn seaborn pyyaml pytest
+
+      - name: Run pipeline
+        run: dvc repro
+
+      - name: Run model tests
+        run: pytest scripts/test_load_model.py scripts/test_model_signature.py scripts/test_model_performance.py
+
+      # --- Deploy: only runs once you've added these to the repo (Settings ->
+      # Secrets and variables -> Actions):
+      #   Secrets:   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+      #   Variables: AWS_REGION, ECR_REPOSITORY (full ECR repo URI),
+      #              ASG_NAME (from the CloudFormation stack output, see
+      #              deploy/cloudformation/infra.yaml)
+      - name: Configure AWS credentials
+        if: ${{ vars.ECR_REPOSITORY != '' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      - name: Build and push Docker image to ECR
+        if: ${{ vars.ECR_REPOSITORY != '' }}
+        run: |
+          aws ecr get-login-password --region ${{ vars.AWS_REGION || 'us-east-1' }} \
+            | docker login --username AWS --password-stdin "${{ vars.ECR_REPOSITORY }}"
+          docker build -t "${{ vars.ECR_REPOSITORY }}:latest" .
+          docker push "${{ vars.ECR_REPOSITORY }}:latest"
+
+      - name: Roll out to the Auto Scaling Group
+        if: ${{ vars.ECR_REPOSITORY != '' && vars.ASG_NAME != '' }}
+        run: |
+          aws autoscaling start-instance-refresh \
+            --auto-scaling-group-name "${{ vars.ASG_NAME }}" \
+            --region ${{ vars.AWS_REGION || 'us-east-1' }}

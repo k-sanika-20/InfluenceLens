@@ -1,0 +1,13 @@
+/config.local
+/tmp
+/cache
+
+# local virtual environment
+.venv/
+
+# Python / local artefacts
+__pycache__/
+*.pyc
+.pytest_cache/
+/data
+api.log

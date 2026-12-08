@@ -1,0 +1,11 @@
+{
+    "baseline_macro_f1": 0.8525,
+    "tuned_macro_f1": 0.8557,
+    "lift": 0.0032,
+    "baseline_params": {
+        "learning_rate": 0.08,
+        "max_depth": 20,
+        "n_estimators": 367
+    },
+    "test_set_size": 9199
+}

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>InfluenceLens</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>InfluenceLens</h1>
+    <button id="settingsBtn" title="Settings">&#9881;</button>
+  </header>
+
+  <div id="notYoutube" class="state hidden">
+    <p>Open a YouTube video to analyze its comments.</p>
+  </div>
+
+  <div id="notConfigured" class="state hidden">
+    <p>Add your YouTube Data API key and backend URL first.</p>
+    <button id="openSettingsBtn">Open Settings</button>
+  </div>
+
+  <div id="idle" class="state hidden">
+    <p id="videoTitle" class="video-title"></p>
+    <button id="analyzeBtn">Analyze Comments</button>
+  </div>
+
+  <div id="loading" class="state hidden">
+    <div class="spinner"></div>
+    <p id="loadingText">Fetching comments&hellip;</p>
+  </div>
+
+  <div id="error" class="state hidden">
+    <p id="errorText"></p>
+    <button id="retryBtn">Retry</button>
+  </div>
+
+  <div id="results" class="state hidden">
+    <div class="summary">
+      <div class="stat">
+        <span class="stat-value" id="totalComments">0</span>
+        <span class="stat-label">comments analyzed</span>
+      </div>
+      <div class="stat positive">
+        <span class="stat-value" id="pctPositive">0%</span>
+        <span class="stat-label">positive</span>
+      </div>
+      <div class="stat neutral">
+        <span class="stat-value" id="pctNeutral">0%</span>
+        <span class="stat-label">neutral</span>
+      </div>
+      <div class="stat negative">
+        <span class="stat-value" id="pctNegative">0%</span>
+        <span class="stat-label">negative</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="chart">Sentiment</button>
+      <button class="tab" data-tab="wordcloud">Word Cloud</button>
+      <button class="tab" data-tab="trend">Trend</button>
+      <button class="tab" data-tab="comments">Top Comments</button>
+    </div>
+
+    <div id="tab-chart" class="tab-panel active">
+      <img id="chartImg" alt="Sentiment breakdown chart">
+    </div>
+    <div id="tab-wordcloud" class="tab-panel">
+      <img id="wordcloudImg" alt="Word cloud">
+    </div>
+    <div id="tab-trend" class="tab-panel">
+      <img id="trendImg" alt="Sentiment trend over time">
+    </div>
+    <div id="tab-comments" class="tab-panel">
+      <ul id="commentList"></ul>
+    </div>
+
+    <button id="reanalyzeBtn" class="secondary">Re-analyze</button>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

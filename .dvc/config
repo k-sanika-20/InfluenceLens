@@ -1,0 +1,9 @@
+# DVC remote storage is not configured yet — the original repo pointed at a
+# bucket owned by someone else (campusxproject2bucket), which you have no
+# access to. To enable `dvc push`/`dvc pull`, create your own S3 bucket and
+# uncomment the block below (or run `dvc remote add -d myremote s3://<your-bucket>`).
+#
+# [core]
+#     remote = myremote
+# ['remote "myremote"']
+#     url = s3://<your-own-bucket-name>
